@@ -72,12 +72,13 @@ struct DashboardView: View {
                     }
                     .buttonStyle(.plain).help("Capture a thought (⌘N)").accessibilityLabel("Capture a thought")
                     .keyboardShortcut("n", modifiers: .command)
-                    .focused($focus, equals: .capture)
+                    .focusable(true, interactions: .edit).focused($focus, equals: .capture)
                 }
                 .padding(.horizontal, 24).frame(height: 63)
                 Divider()
                 if !searching {
-                    VStack(alignment: .leading, spacing: 9) {
+                    Button { begin(.longing, text: journal.longing) } label: {
+                      VStack(alignment: .leading, spacing: 9) {
                         HStack(spacing: 7) {
                             Image(systemName: "horizon").foregroundStyle(.tint)
                             Text("Sehnsucht").font(.system(size: 13, weight: .semibold))
@@ -85,15 +86,14 @@ struct DashboardView: View {
                             Image(systemName: "pencil").foregroundStyle(.secondary)
                                 .accessibilityHidden(true)
                         }
-                        Button { begin(.longing, text: journal.longing) } label: {
-                            Text(journal.longing.isEmpty ? "What are you reaching toward?" : journal.longing)
+                        Text(journal.longing.isEmpty ? "What are you reaching toward?" : journal.longing)
                                 .font(.system(size: 28, weight: .regular, design: .serif))
                                 .lineLimit(3).multilineTextAlignment(.leading)
                                 .frame(maxWidth: .infinity, alignment: .leading)
-                        }.buttonStyle(.plain).focused($focus, equals: .longing)
-                    }
+                      }.contentShape(Rectangle())
+                    }.buttonStyle(.plain).help("Edit Sehnsucht")
+                    .focusable(true, interactions: .edit).focused($focus, equals: .longing)
                     .padding(.horizontal, 25).padding(.vertical, 21)
-                    .contentShape(Rectangle()).onTapGesture { begin(.longing, text: journal.longing) }
                 }
                 HStack {
                     Text(searching ? "Search results" : (showingAll ? "All thoughts" : "In view")).font(.subheadline.weight(.semibold))
@@ -102,7 +102,8 @@ struct DashboardView: View {
                         Button(showingAll ? "Overview" : "All thoughts (\(journal.items.count))") {
                             showingAll.toggle()
                             selection = nil
-                        }.buttonStyle(.link).font(.caption).focused($focus, equals: .overview)
+                        }.buttonStyle(.link).font(.caption)
+                            .focusable(true, interactions: .edit).focused($focus, equals: .overview)
                     }
                 }.foregroundStyle(.secondary).padding(.horizontal, 25).padding(.top, 10)
                 let rows = choices
@@ -111,7 +112,8 @@ struct DashboardView: View {
                         if searching { Text(mac.isSearching ? "Searching…" : "No matches").foregroundStyle(.secondary) }
                         Button(searching ? "Keep “\(query)”…" : "Add your first thought…") {
                             begin(.entry(nil), text: query)
-                        }.buttonStyle(.link).lineLimit(1).focused($focus, equals: .empty)
+                        }.buttonStyle(.link).lineLimit(1)
+                            .focusable(true, interactions: .edit).focused($focus, equals: .empty)
                     }.frame(maxWidth: .infinity, alignment: .leading)
                     .padding(.horizontal, 25).padding(.vertical, 14)
                     Spacer()
@@ -266,6 +268,8 @@ struct DashboardView: View {
             let step = Int(key.code) == kVK_LeftArrow ? -1 : 1
             if current == .area, let index = Area.allCases.firstIndex(of: area) {
                 area = Area.allCases[min(max(0, index + step), Area.allCases.count - 1)]
+            } else if current == .capture && step < 0 {
+                setFocus(.query)
             } else {
                 let actions = stops.filter { [.remove, .cancel, .save].contains($0) }
                 guard let index = actions.firstIndex(of: current) else { return }
@@ -309,7 +313,7 @@ struct DashboardView: View {
             HStack {
                 Button { editing = nil } label: { Image(systemName: "chevron.backward") }
                     .help("Back").accessibilityLabel("Back")
-                    .focused($focus, equals: .back)
+                    .focusable(true, interactions: .edit).focused($focus, equals: .back)
                 Text(mode == .longing ? "Sehnsucht" : (mode == .entry(nil) ? "Capture a thought" : "Edit thought"))
                     .font(.headline)
                 Spacer()
@@ -330,13 +334,14 @@ struct DashboardView: View {
                 if case .entry(let id?) = mode {
                     Button(confirmRemoval ? "Confirm removal" : "Remove…") {
                         remove(id)
-                    }.focused($focus, equals: .remove)
+                    }.focusable(true, interactions: .edit).focused($focus, equals: .remove)
                 }
                 Spacer()
-                Button("Cancel") { editing = nil }.focused($focus, equals: .cancel)
+                Button("Cancel") { editing = nil }
+                    .focusable(true, interactions: .edit).focused($focus, equals: .cancel)
                 Button("Save") { save(mode) }
                     .buttonStyle(.borderedProminent).keyboardShortcut("s")
-                    .focused($focus, equals: .save).disabled(!canSave)
+                    .focusable(true, interactions: .edit).focused($focus, equals: .save).disabled(!canSave)
             }
         }.padding(25).onAppear { focus = .draft }
     }
